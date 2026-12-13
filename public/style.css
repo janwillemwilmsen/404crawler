@@ -111,3 +111,66 @@ tr:hover {
 .history-item:hover {
     background-color: #f9f9f9;
 }
+.settings-panel {
+    margin-top: 10px;
+    text-align: left;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+}
+
+.settings-panel summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.settings-hint {
+    font-size: 0.85em;
+    color: #666;
+    margin: 8px 0;
+}
+
+.settings-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.settings-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.9em;
+}
+
+.settings-grid input {
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.settings-grid small {
+    color: #888;
+}
+
+.url-list-box {
+    text-align: left;
+    border: 1px dashed #bbb;
+    border-radius: 4px;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.url-list-box #urlFileInfo {
+    margin-left: 8px;
+    color: #555;
+}
+
+.small-btn {
+    padding: 3px 10px;
+    font-size: 0.85rem;
+}
+
+.small-btn.hidden {
+    display: none;
+}

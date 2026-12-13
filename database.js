@@ -1,5 +1,11 @@
 const Database = require('better-sqlite3');
-const db = new Database('crawler.db');
+const fs = require('fs');
+const path = require('path');
+
+// DB_PATH lets Docker put the database on a persistent volume (e.g. /data/crawler.db)
+const dbPath = process.env.DB_PATH || 'crawler.db';
+fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+const db = new Database(dbPath);
 
 // Enable WAL mode for better performance
 db.pragma('journal_mode = WAL');
@@ -32,6 +38,9 @@ const init = () => {
             FOREIGN KEY(crawl_id) REFERENCES crawls(id)
         );
     `);
+
+    // Crawls that were still running when the server stopped (e.g. a redeploy) can never finish
+    db.prepare("UPDATE crawls SET status = 'failed' WHERE status = 'pending'").run();
 };
 
 module.exports = {

@@ -29,6 +29,225 @@
             font-size: 0.8em;
             margin-right: 10px;
         }
+
+        .container {
+            max-width: 1200px;
+        }
+
+        .status-filter {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: white;
+            padding: 10px 0;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .status-filter.hidden {
+            display: none;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .filter-btn.active {
+            background-color: #0056b3;
+            box-shadow: inset 0 0 0 2px #003d80;
+        }
+
+        .view-toggle {
+            display: inline-flex;
+            gap: 4px;
+        }
+
+        #resourceSort {
+            padding: 3px;
+        }
+
+        .resource-table thead th {
+            position: sticky;
+            top: var(--filter-height, 50px);
+            z-index: 1;
+        }
+
+        .resource-table td {
+            vertical-align: top;
+        }
+
+        .row-error {
+            background: #fff5f5;
+        }
+
+        .pages-cell {
+            min-width: 220px;
+        }
+
+        .pages-cell summary {
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .pages-cell ul {
+            margin: 6px 0 0 18px;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+
+        .filter-btn {
+            padding: 4px 10px;
+            font-size: 0.85rem;
+        }
+
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .status-chip input[type=text] {
+            border: none;
+            outline: none;
+            font-size: 0.85rem;
+        }
+
+        .result-count {
+            text-align: left;
+            color: #666;
+            margin: 10px 0;
+        }
+
+        .page-header {
+            position: sticky;
+            top: var(--filter-height, 50px);
+            z-index: 2;
+            background: #eef3fb;
+            margin-top: 20px;
+            padding: 8px;
+            border-bottom: 1px solid #ccc;
+            text-align: left;
+            word-break: break-all;
+        }
+
+        .page-count {
+            color: #666;
+            font-weight: normal;
+        }
+
+        #resultsSection td:first-child {
+            white-space: nowrap;
+        }
+
+        .url-cell {
+            word-break: break-all;
+        }
+
+        #resultsSection table {
+            text-align: left;
+        }
+
+        .status-301, .status-302, .status-304, .status-307, .status-308 {
+            color: #c77700;
+        }
+
+        [class^="status-4"], [class^="status-5"] {
+            color: red;
+            font-weight: bold;
+        }
+
+        .progress-panel {
+            margin: 15px 0;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fafbfc;
+        }
+
+        .progress-panel.hidden {
+            display: none;
+        }
+
+        .progress-stats {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-around;
+            gap: 10px;
+        }
+
+        .progress-stats div {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 90px;
+        }
+
+        .progress-stats span {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .progress-stats small {
+            color: #777;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar div {
+            height: 100%;
+            width: 0;
+            background: #007bff;
+            transition: width 0.5s;
+        }
+
+        .progress-current {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: #555;
+            word-break: break-all;
+            text-align: left;
+        }
+
+        .spinner-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px 0;
+            color: #555;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 4px solid #e5e7eb;
+            border-top-color: #007bff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 
@@ -36,12 +255,26 @@
     <div class="container">
         <h1>Crawl Status</h1>
         <div id="statusIndicator">Initializing...</div>
+        <div id="progressPanel" class="progress-panel hidden">
+            <div class="progress-stats">
+                <div><span id="pDone">-</span><small>pages done</small></div>
+                <div><span id="pQueue">-</span><small>in queue</small></div>
+                <div><span id="pTotal">-</span><small>pages found</small></div>
+                <div><span id="pFailed">-</span><small>pages failed</small></div>
+                <div><span id="pResources">0</span><small>resources checked</small></div>
+                <div><span id="pErrors" class="status-404">0</span><small>broken (0/4xx/5xx)</small></div>
+                <div><span id="pRate">-</span><small>pages / min</small></div>
+            </div>
+            <div class="progress-bar"><div id="pBar"></div></div>
+            <div id="pCurrent" class="progress-current"></div>
+        </div>
 
         <h2>Live Logs</h2>
         <div id="logs" class="log-container">Waiting for logs...</div>
 
         <div id="resultsSection" class="hidden">
             <h2>Crawl Results</h2>
+            <div id="statusFilter" class="status-filter hidden"></div>
             <div id="resourcesList"></div>
             <button onclick="window.location.href='/'">Back to Home</button>
         </div>
@@ -72,6 +305,7 @@
                     return;
                 }
                 await fetchLogs();
+                await fetchProgress();
                 await checkStatus();
             }, 1000);
         }
@@ -100,6 +334,41 @@
             }
         }
 
+        async function fetchProgress() {
+            try {
+                const res = await fetch(`/api/crawls/${crawlId}/progress`);
+                const p = await res.json();
+                const panel = document.getElementById('progressPanel');
+                panel.classList.remove('hidden');
+                const set = (id, v) => { document.getElementById(id).textContent = v; };
+
+                set('pResources', p.resourcesChecked ?? 0);
+                set('pErrors', p.errors ?? 0);
+
+                if (!p.running) {
+                    document.getElementById('pCurrent').textContent = '';
+                    return;
+                }
+
+                set('pDone', p.handled);
+                set('pQueue', p.pending);
+                set('pTotal', p.total);
+                set('pFailed', p.failedPages);
+                const minutes = (Date.now() - p.startedAt) / 60000;
+                set('pRate', minutes > 0.05 ? (p.handled / minutes).toFixed(1) : '-');
+
+                // Progress: against the page limit if one was set, otherwise against everything found so far
+                const target = p.maxPages ? Math.min(p.maxPages, p.total) : p.total;
+                const pct = target ? Math.min(100, (p.handled / target) * 100) : 0;
+                document.getElementById('pBar').style.width = pct.toFixed(1) + '%';
+                document.getElementById('pCurrent').textContent =
+                    (p.currentUrl ? `Current: ${p.currentUrl}` : '') +
+                    (p.maxPages ? `  (limit: ${p.maxPages} pages)` : '');
+            } catch (err) {
+                console.error('Error fetching progress', err);
+            }
+        }
+
         async function checkStatus() {
             try {
                 const res = await fetch('/api/crawls');
@@ -117,62 +386,231 @@
             }
         }
 
+        let allResources = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function statusLabel(code) {
+            return code === 0 ? '0 (failed)' : String(code);
+        }
+
         async function loadResults() {
             statusIndicator.textContent = 'Crawl Finished. Loading results...';
             resultsSection.classList.remove('hidden');
+            resourcesList.innerHTML = '<div class="spinner-wrap"><div class="spinner"></div><span>Loading results...</span></div>';
 
             try {
                 const res = await fetch(`/api/crawls/${crawlId}`);
-                const resources = await res.json();
+                allResources = await res.json();
+                // Let the browser paint the spinner before the (heavy) table rendering starts
+                await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+                statusIndicator.textContent = `Crawl Finished. ${allResources.length} resources checked.`;
 
-                if (resources.length === 0) {
+                if (allResources.length === 0) {
                     resourcesList.innerHTML = '<p>No resources found.</p>';
                     return;
                 }
 
-                // Group by source page
-                const grouped = {};
-                resources.forEach(res => {
-                    const source = res.source_page_url || 'Unknown';
-                    if (!grouped[source]) grouped[source] = [];
-                    grouped[source].push(res);
-                });
-
-                let html = '';
-
-                for (const [source, items] of Object.entries(grouped)) {
-                    html += `<h3 style="margin-top:20px; border-bottom:1px solid #ccc;">Page: <a href="${source}" target="_blank">${source}</a></h3>`;
-                    html += `
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Status</th>
-                                    <th>Type</th>
-                                    <th>URL</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                    `;
-
-                    items.forEach(res => {
-                        const statusClass = `status-${res.status_code}`;
-                        html += `
-                            <tr>
-                                <td class="${statusClass}">${res.status_code}</td>
-                                <td>${res.type}</td>
-                                <td title="${res.url}"><a href="${res.url}" target="_blank">${res.url.substring(0, 100)}${res.url.length > 100 ? '...' : ''}</a></td>
-                            </tr>
-                        `;
-                    });
-
-                    html += '</tbody></table>';
-                }
-
-                resourcesList.innerHTML = html;
-
+                buildStatusFilter();
+                renderResults();
             } catch (err) {
                 resourcesList.textContent = 'Error loading results.';
             }
+        }
+
+        // Current view: 'page' (grouped by source page) or 'resource' (each resource once, with the pages it's used on)
+        let currentView = localStorage.getItem('resultsView') || 'page';
+        let resourceSort = 'pages';
+
+        function chip(group, value, labelHtml, count) {
+            return `<label class="status-chip">
+                <input type="checkbox" data-group="${group}" value="${escapeHtml(value)}" checked>
+                ${labelHtml} (${count})
+            </label>`;
+        }
+
+        function buildStatusFilter() {
+            const statusCounts = {};
+            const typeCounts = {};
+            allResources.forEach(r => {
+                statusCounts[r.status_code] = (statusCounts[r.status_code] || 0) + 1;
+                typeCounts[r.type] = (typeCounts[r.type] || 0) + 1;
+            });
+            const codes = Object.keys(statusCounts).map(Number).sort((a, b) => a - b);
+            const types = Object.keys(typeCounts).sort((a, b) => typeCounts[b] - typeCounts[a]);
+
+            const filter = document.getElementById('statusFilter');
+            filter.innerHTML = `
+                <div class="filter-row">
+                    <strong>View:</strong>
+                    <span class="view-toggle">
+                        <button type="button" class="filter-btn" data-view="page">By page</button>
+                        <button type="button" class="filter-btn" data-view="resource">By resource</button>
+                    </span>
+                    <span id="sortControl">
+                        <strong>Sort:</strong>
+                        <select id="resourceSort">
+                            <option value="pages">Most used first</option>
+                            <option value="status">Errors first</option>
+                            <option value="url">URL (A-Z)</option>
+                        </select>
+                    </span>
+                    <label class="status-chip"><input type="text" id="urlSearch" placeholder="Search URL..."></label>
+                </div>
+                <div class="filter-row">
+                    <strong>Status:</strong>
+                    <button type="button" class="filter-btn" data-preset="all">All</button>
+                    <button type="button" class="filter-btn" data-preset="errors">Errors only (0 / 4xx / 5xx)</button>
+                    <button type="button" class="filter-btn" data-preset="none">None</button>
+                    ${codes.map(code => chip('status', code, `<span class="status-${code}">${statusLabel(code)}</span>`, statusCounts[code])).join('')}
+                </div>
+                <div class="filter-row">
+                    <strong>Type:</strong>
+                    <button type="button" class="filter-btn" data-type-preset="all">All</button>
+                    <button type="button" class="filter-btn" data-type-preset="none">None</button>
+                    ${types.map(t => chip('type', t, escapeHtml(t), typeCounts[t])).join('')}
+                </div>
+            `;
+            filter.classList.remove('hidden');
+
+            // Keep sticky page headers right below the sticky filter bar
+            new ResizeObserver(() => {
+                document.documentElement.style.setProperty('--filter-height', filter.offsetHeight + 'px');
+            }).observe(filter);
+
+            filter.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', renderResults));
+            document.getElementById('urlSearch').addEventListener('input', renderResults);
+            document.getElementById('resourceSort').addEventListener('change', e => { resourceSort = e.target.value; renderResults(); });
+
+            filter.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+                const preset = btn.dataset.preset;
+                filter.querySelectorAll('input[data-group=status]').forEach(cb => {
+                    const code = Number(cb.value);
+                    cb.checked = preset === 'all' || (preset === 'errors' && (code === 0 || code >= 400));
+                });
+                renderResults();
+            }));
+            filter.querySelectorAll('[data-type-preset]').forEach(btn => btn.addEventListener('click', () => {
+                const all = btn.dataset.typePreset === 'all';
+                filter.querySelectorAll('input[data-group=type]').forEach(cb => { cb.checked = all; });
+                renderResults();
+            }));
+            filter.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+                currentView = btn.dataset.view;
+                localStorage.setItem('resultsView', currentView);
+                renderResults();
+            }));
+        }
+
+        function getFiltered() {
+            const checkedValues = group => new Set([...document.querySelectorAll(`#statusFilter input[data-group=${group}]:checked`)].map(cb => cb.value));
+            const statuses = checkedValues('status');
+            const types = checkedValues('type');
+            const search = (document.getElementById('urlSearch')?.value || '').toLowerCase();
+            return allResources.filter(r =>
+                statuses.has(String(r.status_code)) &&
+                types.has(String(r.type)) &&
+                (!search || r.url.toLowerCase().includes(search) || (r.source_page_url || '').toLowerCase().includes(search))
+            );
+        }
+
+        function renderResults() {
+            document.querySelectorAll('[data-view]').forEach(btn => btn.classList.toggle('active', btn.dataset.view === currentView));
+            document.getElementById('sortControl').style.display = currentView === 'resource' ? '' : 'none';
+
+            const filtered = getFiltered();
+            if (!filtered.length) {
+                resourcesList.innerHTML = '<p>No resources match the current filter.</p>';
+                return;
+            }
+            resourcesList.innerHTML = currentView === 'resource' ? renderByResource(filtered) : renderByPage(filtered);
+        }
+
+        function renderByPage(filtered) {
+            const grouped = {};
+            filtered.forEach(r => {
+                const source = r.source_page_url || 'Unknown';
+                if (!grouped[source]) grouped[source] = [];
+                grouped[source].push(r);
+            });
+
+            let html = `<p class="result-count">Showing ${filtered.length} of ${allResources.length} resources on ${Object.keys(grouped).length} page(s).</p>`;
+            for (const [source, items] of Object.entries(grouped)) {
+                html += `<section class="page-group">
+                    <h3 class="page-header">Page: <a href="${escapeHtml(source)}" target="_blank">${escapeHtml(source)}</a> <span class="page-count">(${items.length})</span></h3>
+                    <table>
+                        <thead><tr><th>Status</th><th>Type</th><th>URL</th></tr></thead>
+                        <tbody>`;
+                items.forEach(r => {
+                    html += `<tr>
+                        <td class="status-${r.status_code}">${statusLabel(r.status_code)}</td>
+                        <td>${escapeHtml(r.type)}</td>
+                        <td class="url-cell"><a href="${escapeHtml(r.url)}" target="_blank">${escapeHtml(r.url)}</a></td>
+                    </tr>`;
+                });
+                html += '</tbody></table></section>';
+            }
+            return html;
+        }
+
+        function isError(code) {
+            return code === 0 || code >= 400;
+        }
+
+        function renderByResource(filtered) {
+            // One entry per resource URL, with the distinct statuses/types and the pages it was found on
+            const byUrl = new Map();
+            filtered.forEach(r => {
+                let entry = byUrl.get(r.url);
+                if (!entry) {
+                    entry = { url: r.url, statuses: new Set(), types: new Set(), pages: new Map() };
+                    byUrl.set(r.url, entry);
+                }
+                entry.statuses.add(r.status_code);
+                entry.types.add(r.type);
+                const page = r.source_page_url || 'Unknown';
+                if (!entry.pages.has(page)) entry.pages.set(page, new Set());
+                entry.pages.get(page).add(r.status_code);
+            });
+
+            const entries = [...byUrl.values()];
+            const worst = e => Math.max(...[...e.statuses].map(c => (c === 0 ? 1000 : c)));
+            entries.sort((a, b) => {
+                if (resourceSort === 'url') return a.url.localeCompare(b.url);
+                if (resourceSort === 'status') return worst(b) - worst(a) || b.pages.size - a.pages.size;
+                return b.pages.size - a.pages.size || a.url.localeCompare(b.url);
+            });
+
+            let html = `<p class="result-count">Showing ${entries.length} unique resources (${filtered.length} occurrences).</p>
+                <table class="resource-table">
+                    <thead><tr><th>Status</th><th>Type</th><th>Resource</th><th>Used on</th></tr></thead>
+                    <tbody>`;
+
+            entries.forEach(e => {
+                const codes = [...e.statuses].sort((a, b) => a - b);
+                const statusHtml = codes.map(c => `<span class="status-${c}">${statusLabel(c)}</span>`).join('<br>');
+                const pageList = [...e.pages.entries()].map(([page, pageCodes]) => {
+                    // Only show the status per page when it differs between pages
+                    const note = codes.length > 1 ? ` <span class="page-count">(${[...pageCodes].map(statusLabel).join(', ')})</span>` : '';
+                    return `<li><a href="${escapeHtml(page)}" target="_blank">${escapeHtml(page)}</a>${note}</li>`;
+                }).join('');
+
+                html += `<tr class="${codes.some(isError) ? 'row-error' : ''}">
+                    <td>${statusHtml}</td>
+                    <td>${[...e.types].map(escapeHtml).join(', ')}</td>
+                    <td class="url-cell"><a href="${escapeHtml(e.url)}" target="_blank">${escapeHtml(e.url)}</a></td>
+                    <td class="pages-cell">
+                        <details>
+                            <summary>${e.pages.size} page${e.pages.size === 1 ? '' : 's'}</summary>
+                            <ul>${pageList}</ul>
+                        </details>
+                    </td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            return html;
         }
     </script>
 </body>

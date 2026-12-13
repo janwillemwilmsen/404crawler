@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.env
+.env.*
+crawler.db
+crawler.db-shm
+crawler.db-wal
+storage
+uploads
+test.txt
+Crawl Status.html
+Dockerfile
+.dockerignore

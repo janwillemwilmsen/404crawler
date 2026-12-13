@@ -14,16 +14,106 @@
 
         <div class="input-group">
             <input type="url" id="urlInput" placeholder="Enter URL to crawl (e.g. https://example.com/)" required>
-            <input type="number" id="maxPagesInput" placeholder="Max Pages (e.g. 100)" min="1"
-                style="max-width: 150px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
+            <input type="number" id="maxPagesInput" placeholder="Max pages (empty = no limit)" title="Leave empty for no limit" min="1"
+                style="max-width: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
             <input type="text" id="keywordInput" placeholder="Filter (e.g. about)"
                 style="max-width: 150px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
             <div style="display: flex; align-items: center; margin-left: 10px;">
                 <input type="checkbox" id="isSitemapInput" style="margin-right: 5px;">
                 <label for="isSitemapInput" style="white-space: nowrap;">Use as Sitemap</label>
             </div>
+        </div>
 
-            <button id="startBtn">Start Crawl</button>
+        <div class="url-list-box">
+            <label for="urlFileInput"><strong>Or upload a URL list</strong> (.txt or .csv, one URL per line):</label>
+            <input type="file" id="urlFileInput" accept=".txt,.csv,text/plain,text/csv">
+            <button type="button" id="clearFileBtn" class="hidden small-btn">Remove file</button>
+            <span id="urlFileInfo"></span>
+            <div style="margin-top: 6px;">
+                <input type="checkbox" id="followLinksInput">
+                <label for="followLinksInput">Also follow links found on these pages (same hostname)</label>
+            </div>
+        </div>
+
+        <div style="margin-top: 10px;">
+            <div style="display: flex; align-items: center; margin-bottom: 5px;">
+                <input type="checkbox" id="showActionsInput">
+                <label for="showActionsInput" style="margin-left: 5px; cursor: pointer;">Show Pre-Crawl Actions
+                    (Login/Cookies/Session)</label>
+            </div>
+            <div id="actionsContainer" class="hidden">
+                <p style="font-size: 0.9em; color: #666;">Enter JSON actions array. Supported types:
+                    <code>navigate</code>, <code>fill</code>, <code>click</code>, <code>waitSelector</code>,
+                    <code>waitNavigation</code>, <code>scroll</code>. See <code>ACTIONS_GUIDE.md</code> for all.
+                    Example:
+                    <code><pre style="display: block; text-align: left;">
+[
+  { "type": "navigate", "url": "https://example.com/login" },
+  { "type": "setViewportSize", "width": 1280, "height": 720 },
+  { "type": "fill", "selector": "#username", "value": "myuser" },
+  { "type": "click", "selector": "#submit-btn" },
+  { "type": "waitSelector", "selector": ".dashboard", "timeout": 5000 },
+  { "type": "waitNavigation", "timeout": 10000 },
+  { "type": "waitForRole", "role": "button", "options": { "name": "Settings" } },
+  { "type": "click", "text": "Profile", "nth": 0 },
+  { "type": "scroll", "x": 0, "y": 500 },
+  { "type": "hover", "selector": ".dropdown-menu" },
+  { "type": "check", "selector": "#notifications-enabled" },
+  { "type": "uncheck", "selector": "#marketing-emails" },
+  { "type": "selectOption", "selector": "#theme-select", "value": "dark" },
+  { "type": "type", "selector": "#notes", "value": "Hello world", "delay": 50 },
+  { "type": "press", "selector": "body", "key": "Enter" },
+  { "type": "focus", "selector": "#search-input" },
+  { "type": "wait", "timeout": 2000 }
+]
+                   </pre> </code>
+                </p>
+                <textarea id="actionsInput" rows="18" style="width: 100%; padding: 10px; font-family: monospace;"
+                    placeholder='[
+  { "type": "navigate", "url": "https://example.com/login" },
+  { "type": "setViewportSize", "width": 1280, "height": 720 },
+  .....................
+  '></textarea>
+            </div>
+
+            <details class="settings-panel">
+                <summary>Crawler Settings (Crawlee)</summary>
+                <p class="settings-hint">Leave a field empty to use the Crawlee default. Settings are remembered in this browser.</p>
+                <div class="settings-grid">
+                    <label>Delay between page visits (seconds)
+                        <input type="number" id="sameDomainDelaySecs" min="0" step="0.5" placeholder="0">
+                        <small>Minimum wait between requests to the same domain.</small>
+                    </label>
+                    <label>Max concurrency
+                        <input type="number" id="maxConcurrency" min="1" step="1" placeholder="auto">
+                        <small>Pages processed in parallel. Use 1 for a gentle crawl.</small>
+                    </label>
+                    <label>Max requests per minute
+                        <input type="number" id="maxRequestsPerMinute" min="1" step="1" placeholder="unlimited">
+                        <small>Overall rate limit.</small>
+                    </label>
+                    <label>Navigation timeout (seconds)
+                        <input type="number" id="navigationTimeoutSecs" min="1" step="1" placeholder="60">
+                        <small>How long to wait for a page to load.</small>
+                    </label>
+                    <label>Request handler timeout (seconds)
+                        <input type="number" id="requestHandlerTimeoutSecs" min="1" step="1" placeholder="60">
+                        <small>Time allowed to process one page (scrolling + checking resources). Increase for big pages.</small>
+                    </label>
+                    <label>Max retries per page
+                        <input type="number" id="maxRequestRetries" min="0" step="1" placeholder="3">
+                        <small>Retries before a page is marked as failed.</small>
+                    </label>
+                </div>
+            </details>
+
+            <div style="display: flex; align-items: center; margin-top: 10px;">
+                <input type="checkbox" id="showBrowserInput">
+                <label for="showBrowserInput" style="margin-left: 5px; cursor: pointer;">Show Browser (Works on
+                    Localhost only)</label>
+            </div>
+
+            <button id="startBtn" style="margin-top: 10px;">Start Crawl</button>
         </div>
 
         <div id="status"></div>

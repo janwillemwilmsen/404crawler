@@ -1,9 +1,10 @@
 # Plain Node image; only Chromium is installed (no Firefox/WebKit).
 FROM node:24-bookworm-slim
 
-# tini reaps zombie Chromium processes and forwards stop signals
+# tini reaps zombie Chromium processes and forwards stop signals.
+# procps provides `ps`, which Crawlee needs to measure memory (crawls fail without it).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tini \
+    && apt-get install -y --no-install-recommends tini procps \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

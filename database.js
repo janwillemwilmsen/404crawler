@@ -2,9 +2,26 @@ const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
 
-// DB_PATH lets Docker put the database on a persistent volume (e.g. /data/crawler.db)
-const dbPath = process.env.DB_PATH || 'crawler.db';
-fs.mkdirSync(path.dirname(path.resolve(dbPath)), { recursive: true });
+// The database and its -wal/-shm files live in data/, so one folder can be persisted.
+// DB_PATH overrides the location.
+const dbPath = path.resolve(process.env.DB_PATH || path.join(__dirname, 'data', 'crawler.db'));
+fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+// One-time move of a database from its old location in the project root.
+// The main file goes first: if another process still has it open, nothing is moved.
+const oldPath = path.join(__dirname, 'crawler.db');
+if (!process.env.DB_PATH && !fs.existsSync(dbPath) && fs.existsSync(oldPath)) {
+    try {
+        fs.renameSync(oldPath, dbPath);
+    } catch (e) {
+        throw new Error(`Could not move ${oldPath} to ${dbPath}. Is the old server still running? (${e.message})`);
+    }
+    for (const suffix of ['-wal', '-shm']) {
+        if (fs.existsSync(oldPath + suffix)) fs.renameSync(oldPath + suffix, dbPath + suffix);
+    }
+    console.log(`Moved the database to ${dbPath}`);
+}
+
 const db = new Database(dbPath);
 
 // Enable WAL mode for better performance

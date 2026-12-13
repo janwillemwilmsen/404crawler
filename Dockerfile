@@ -10,7 +10,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     PORT=3000 \
-    DB_PATH=/data/crawler.db \
+    DB_PATH=/app/data/crawler.db \
     CRAWLEE_STORAGE_DIR=/app/storage \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
@@ -27,9 +27,9 @@ RUN npx playwright install --with-deps --only-shell chromium \
 
 COPY . .
 
-# The SQLite database lives here: mount a persistent volume on /data
-RUN mkdir -p /data /app/storage
-VOLUME ["/data"]
+# The SQLite database lives here: mount a persistent volume on /app/data
+RUN mkdir -p /app/data /app/storage
+VOLUME ["/app/data"]
 
 EXPOSE 3000
 

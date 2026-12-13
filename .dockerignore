@@ -4,6 +4,7 @@ npm-debug.log*
 .gitignore
 .env
 .env.*
+data
 crawler.db
 crawler.db-shm
 crawler.db-wal

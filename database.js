@@ -54,6 +54,15 @@ const init = () => {
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(crawl_id) REFERENCES crawls(id)
         );
+
+        CREATE TABLE IF NOT EXISTS scripts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            content TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_resources_crawl ON resources(crawl_id);
+        CREATE INDEX IF NOT EXISTS idx_logs_crawl ON logs(crawl_id);
     `);
 
     // Crawls that were still running when the server stopped (e.g. a redeploy) can never finish

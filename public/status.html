@@ -143,6 +143,32 @@
             word-break: break-all;
         }
 
+        .page-header {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            cursor: pointer;
+            scroll-margin-top: var(--filter-height, 50px);
+        }
+
+        .page-header::before {
+            content: '\25B6';
+            font-size: 0.7rem;
+            flex: none;
+        }
+
+        .page-group[open] > .page-header::before {
+            content: '\25BC';
+        }
+
+        .page-header h3 {
+            margin: 0;
+        }
+
+        .page-group:not([open]) > .page-header {
+            margin-top: 4px;
+        }
+
         .page-count {
             color: #666;
             font-weight: normal;
@@ -528,6 +554,34 @@
             resourcesList.innerHTML = currentView === 'resource' ? renderByResource(filtered) : renderByPage(filtered);
         }
 
+        // Pages closed by the user stay closed when a filter changes
+        const closedPages = new Set();
+
+        // "toggle" doesn't bubble, so listen in the capture phase
+        resourcesList.addEventListener('toggle', (e) => {
+            const group = e.target;
+            if (!group.matches('.page-group')) return;
+            if (group.open) closedPages.delete(group.dataset.source);
+            else closedPages.add(group.dataset.source);
+        }, true);
+
+        resourcesList.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-toggle-pages]');
+            if (button) {
+                const open = button.dataset.togglePages === 'open';
+                resourcesList.querySelectorAll('.page-group').forEach(group => { group.open = open; });
+                return;
+            }
+            // Closing a page from its sticky header, halfway down the table: stay at that page
+            const header = e.target.closest('.page-header');
+            if (header && !e.target.closest('a') && header.parentElement.open) {
+                requestAnimationFrame(() => {
+                    const top = document.getElementById('statusFilter').getBoundingClientRect().bottom;
+                    if (header.getBoundingClientRect().top < top) header.scrollIntoView();
+                });
+            }
+        });
+
         function renderByPage(filtered) {
             const grouped = {};
             filtered.forEach(r => {
@@ -536,10 +590,13 @@
                 grouped[source].push(r);
             });
 
-            let html = `<p class="result-count">Showing ${filtered.length} of ${allResources.length} resources on ${Object.keys(grouped).length} page(s).</p>`;
+            let html = `<p class="result-count">Showing ${filtered.length} of ${allResources.length} resources on ${Object.keys(grouped).length} page(s).
+                <button type="button" class="filter-btn" data-toggle-pages="open">Open all</button>
+                <button type="button" class="filter-btn" data-toggle-pages="close">Close all</button></p>`;
+            let number = 0;
             for (const [source, items] of Object.entries(grouped)) {
-                html += `<section class="page-group">
-                    <h3 class="page-header">Page: <a href="${escapeHtml(source)}" target="_blank">${escapeHtml(source)}</a> <span class="page-count">(${items.length})</span></h3>
+                html += `<details class="page-group" data-source="${escapeHtml(source)}" ${closedPages.has(source) ? '' : 'open'}>
+                    <summary class="page-header"><h3>${++number}. <a href="${escapeHtml(source)}" target="_blank">${escapeHtml(source)}</a> <span class="page-count">(${items.length})</span></h3></summary>
                     <table>
                         <thead><tr><th>Status</th><th>Type</th><th>URL</th></tr></thead>
                         <tbody>`;
@@ -550,7 +607,7 @@
                         <td class="url-cell"><a href="${escapeHtml(r.url)}" target="_blank">${escapeHtml(r.url)}</a></td>
                     </tr>`;
                 });
-                html += '</tbody></table></section>';
+                html += '</tbody></table></details>';
             }
             return html;
         }

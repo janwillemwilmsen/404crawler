@@ -1,5 +1,6 @@
-const { PlaywrightCrawler, Sitemap, RequestQueue } = require('crawlee');
+const { PlaywrightCrawler, Sitemap, RequestQueue, Request } = require('crawlee');
 const { db } = require('./database');
+const tunnel = require('./tunnel');
 const fs = require('fs');
 const path = require('path');
 
@@ -64,7 +65,7 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
     if (actionsData && Array.isArray(actionsData) && actionsData.length > 0) {
         logToDb('Running pre-crawl actions...');
         try {
-            storageState = await runPreCrawlActions(startUrl, actionsData, crawlId, logToDb, headless);
+            storageState = await runPreCrawlActions(startUrl, actionsData, crawlId, logToDb, headless, settings.useTunnel);
             logToDb('Pre-crawl actions completed successfully.');
         } catch (e) {
             console.error('Pre-crawl actions failed:', e);
@@ -80,6 +81,8 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
     if (settings.navigationTimeoutSecs) crawlerOptions.navigationTimeoutSecs = settings.navigationTimeoutSecs;
     if (settings.requestHandlerTimeoutSecs) crawlerOptions.requestHandlerTimeoutSecs = settings.requestHandlerTimeoutSecs;
     if (settings.maxRequestRetries !== undefined) crawlerOptions.maxRequestRetries = Math.floor(settings.maxRequestRetries);
+    // Every link check goes through the tunnel, which takes longer
+    if (settings.useTunnel && !crawlerOptions.requestHandlerTimeoutSecs) crawlerOptions.requestHandlerTimeoutSecs = 300;
     if (Object.keys(crawlerOptions).length > 0) {
         logToDb(`Crawler settings: ${JSON.stringify(crawlerOptions)}`);
     }
@@ -102,6 +105,42 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
     // (handled or locked requests) don't block or skip URLs in this one.
     const requestQueue = await RequestQueue.open(`crawl-${crawlId}`);
 
+    // Crawlee applies the max pages limit before it drops links that are already queued, so every
+    // repeated link (menu, logo) would use up a page. We skip known links ourselves first.
+    const queuedKeys = new Set();
+    const urlKey = (url) => Request.computeUniqueKey({ url });
+    const runFrom = (urls) => {
+        if (settings.useTunnel) {
+            const allowed = urls.filter(tunnel.isAllowed);
+            if (allowed.length < urls.length) logToDb(`Skipped ${urls.length - allowed.length} URLs outside the domains allowed for the local Chrome.`);
+            urls = allowed;
+        }
+        urls.forEach(url => queuedKeys.add(urlKey(url)));
+        return crawler.run(urls);
+    };
+    // One page at a time, so parallel pages don't claim the same links or remaining pages
+    let enqueueChain = Promise.resolve();
+    const enqueueNewLinks = (enqueueLinks, options) => {
+        const result = enqueueChain.then(async () => {
+            const onThisPage = new Set();
+            const info = await enqueueLinks({
+                ...options,
+                transformRequestFunction: (req) => {
+                    const key = urlKey(req.url);
+                    if (queuedKeys.has(key) || onThisPage.has(key)) return false;
+                    onThisPage.add(key);
+                    return req;
+                },
+            });
+            info.processedRequests.forEach(req => queuedKeys.add(req.uniqueKey));
+            return info;
+        });
+        enqueueChain = result.catch(() => { });
+        return result;
+    };
+
+    const checkedUrls = new Map(); // link statuses, used with a local Chrome
+
     // Live progress, read by GET /api/crawls/:id/progress
     const progress = {
         requestQueue,
@@ -115,11 +154,24 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
     const crawler = new PlaywrightCrawler({
         ...crawlerOptions,
         requestQueue,
-        launchContext: {
-            launchOptions: {
-                headless: headless
-            }
-        },
+        ...(settings.useTunnel ? {
+            // The Chrome on the user's own computer, as it is: no generated fingerprint
+            launchContext: { launcher: tunnel.launcher, useIncognitoPages: true },
+            browserPoolOptions: {
+                useFingerprints: false,
+                // There is only one Chrome: never start a second one next to it
+                maxOpenPagesPerBrowser: 1000,
+                retireBrowserAfterPageCount: 1000000,
+                closeInactiveBrowserAfterSecs: 3600,
+                operationTimeoutSecs: 90,
+            },
+        } : {
+            launchContext: {
+                launchOptions: {
+                    headless: headless
+                }
+            },
+        }),
         preNavigationHooks: [
             async () => {
                 await waitForTurn();
@@ -179,9 +231,11 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
             logToDb(`Processing ${currentUrl}`);
 
             const capturedUrls = new Set();
+            let recording = true; // off once the tab is reused for checking links
 
             // Listen for responses to capture external resources
             page.on('response', async (response) => {
+                if (!recording) return;
                 const url = response.url();
                 capturedUrls.add(url);
                 const status = response.status();
@@ -195,6 +249,7 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
             });
 
             page.on('requestfailed', async (request) => {
+                if (!recording) return;
                 const url = request.url();
                 capturedUrls.add(url);
                 const failure = request.failure();
@@ -241,7 +296,7 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
                     logToDb(`Filtering links by keyword: ${urlKeyword}`);
                 }
 
-                const info = await enqueueLinks(enqueueOptions);
+                const info = await enqueueNewLinks(enqueueLinks, enqueueOptions);
 
                 if (info.processedRequests.length > 0) {
                     logToDb(`Found ${info.processedRequests.length} new pages to crawl.`);
@@ -277,6 +332,19 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
             }
 
             logToDb(`Checking status of ${uniqueResources.length} resources found on page...`);
+
+            // With a local Chrome the checks run in Chrome too, instead of on this server
+            if (settings.useTunnel) {
+                recording = false;
+                const types = new Map(uniqueResources
+                    .filter(r => r.url.startsWith('http') && !capturedUrls.has(r.url))
+                    .map(r => [r.url, r.type]));
+                await tunnel.checkUrls(page, [...types.keys()], checkedUrls, (url, status, error) => {
+                    insertResource.run(BigInt(crawlId), url, types.get(url), status, currentUrl);
+                    if (error) logToDb(`Resource failed: ${url} (${error})`);
+                });
+                return;
+            }
 
             for (const resource of uniqueResources) {
                 if (!resource.url.startsWith('http')) continue;
@@ -319,7 +387,7 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
                 logToDb(`Filtered URL list to ${initialUrls.length} URLs matching '${urlKeyword}'`);
             }
             logToDb(`Crawling ${initialUrls.length} URLs from uploaded list (follow links: ${followLinks ? 'yes' : 'no'})`);
-            await crawler.run(initialUrls);
+            await runFrom(initialUrls);
         } else if (isSitemap) {
             logToDb(`Loading sitemap from ${startUrl}...`);
             const { urls } = await Sitemap.load(startUrl);
@@ -333,9 +401,9 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
                 logToDb(`Filtered to ${initialUrls.length} URLs matching '${urlKeyword}'`);
             }
 
-            await crawler.run(initialUrls);
+            await runFrom(initialUrls);
         } else {
-            await crawler.run([startUrl]);
+            await runFrom([startUrl]);
         }
 
         db.prepare('UPDATE crawls SET status = ? WHERE id = ?').run('completed', BigInt(crawlId));
@@ -356,9 +424,13 @@ async function runCrawler(startUrl, crawlIdOverride = null, maxRequests = null, 
     }
 }
 
-async function runPreCrawlActions(startUrl, actions, crawlId, logToDb, headless = true) {
+async function runPreCrawlActions(startUrl, actions, crawlId, logToDb, headless = true, useTunnel = false) {
     const { chromium } = require('playwright');
-    const browser = await chromium.launch({ headless });
+    if (useTunnel) {
+        const blocked = [startUrl, ...actions.filter(a => a.type === 'navigate').map(a => a.url)].find(u => !tunnel.isAllowed(u));
+        if (blocked) throw new Error(`${blocked} is outside the domains allowed for the local Chrome`);
+    }
+    const browser = useTunnel ? await tunnel.launcher.launch() : await chromium.launch({ headless });
     const context = await browser.newContext();
     const page = await context.newPage();
 

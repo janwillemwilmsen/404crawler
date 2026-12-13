@@ -12,42 +12,92 @@
     <div class="container">
         <h1>404 Crawler</h1>
 
-        <div class="input-group">
-            <input type="url" id="urlInput" placeholder="Enter URL to crawl (e.g. https://example.com/)" required>
-            <input type="number" id="maxPagesInput" placeholder="Max pages (empty = no limit)" title="Leave empty for no limit" min="1"
-                style="max-width: 200px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
-            <input type="text" id="keywordInput" placeholder="Filter (e.g. about)"
-                style="max-width: 150px; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
-            <div style="display: flex; align-items: center; margin-left: 10px;">
-                <input type="checkbox" id="isSitemapInput" style="margin-right: 5px;">
-                <label for="isSitemapInput" style="white-space: nowrap;">Use as Sitemap</label>
-            </div>
-        </div>
+        <form id="crawlForm" novalidate>
+            <fieldset class="form-section">
+                <legend>What do you want to scan?</legend>
+                <div class="choices">
+                    <label><input type="radio" name="source" value="site" checked> Website</label>
+                    <label><input type="radio" name="source" value="sitemap"> Sitemap</label>
+                    <label><input type="radio" name="source" value="list"> URL list</label>
+                </div>
 
-        <div class="url-list-box">
-            <label for="urlFileInput"><strong>Or upload a URL list</strong> (.txt or .csv, one URL per line):</label>
-            <input type="file" id="urlFileInput" accept=".txt,.csv,text/plain,text/csv">
-            <button type="button" id="clearFileBtn" class="hidden small-btn">Remove file</button>
-            <span id="urlFileInfo"></span>
-            <div style="margin-top: 6px;">
-                <input type="checkbox" id="followLinksInput">
-                <label for="followLinksInput">Also follow links found on these pages (same hostname)</label>
-            </div>
-        </div>
+                <div class="field" data-source="site sitemap">
+                    <label for="urlInput" id="urlLabel">Start URL</label>
+                    <input type="url" id="urlInput" placeholder="https://example.com/">
+                    <small id="urlHint"></small>
+                </div>
 
-        <div style="margin-top: 10px;">
-            <div style="display: flex; align-items: center; margin-bottom: 5px;">
-                <input type="checkbox" id="showActionsInput">
-                <label for="showActionsInput" style="margin-left: 5px; cursor: pointer;">Show Pre-Crawl Actions
-                    (Login/Cookies/Session)</label>
-            </div>
-            <div id="actionsContainer" class="hidden">
-                <p style="font-size: 0.9em; color: #666;">Enter JSON actions array. Supported types:
-                    <code>navigate</code>, <code>fill</code>, <code>click</code>, <code>waitSelector</code>,
-                    <code>waitNavigation</code>, <code>scroll</code>. See <code>ACTIONS_GUIDE.md</code> for all.
-                    Example:
-                    <code><pre style="display: block; text-align: left;">
-[
+                <div class="field hidden" data-source="list">
+                    <label for="urlFileInput">File with URLs (.txt or .csv)</label>
+                    <div><input type="file" id="urlFileInput" accept=".txt,.csv,text/plain,text/csv">
+                        <button type="button" id="clearFileBtn" class="hidden small-btn">Remove file</button></div>
+                    <small id="urlFileInfo" role="status"></small>
+                    <label class="check"><input type="checkbox" id="followLinksInput"> Also follow links found on these pages</label>
+                </div>
+
+                <div class="settings-grid">
+                    <label>Max pages
+                        <input type="number" id="maxPagesInput" min="1" step="1" placeholder="No limit">
+                    </label>
+                    <label>Only URLs containing
+                        <input type="text" id="keywordInput" placeholder="All URLs, or e.g. about">
+                    </label>
+                </div>
+            </fieldset>
+
+            <fieldset class="form-section">
+                <legend>Which browser?</legend>
+                <div class="choices">
+                    <label><input type="radio" name="browser" value="default" checked> Standard</label>
+                    <label id="visibleChoice"><input type="radio" name="browser" value="visible"> Standard, visible</label>
+                    <label><input type="radio" name="browser" value="tunnel"> My own Chrome <span id="tunnelStatus" class="badge">not connected</span></label>
+                </div>
+                <small id="browserHint"></small>
+
+                <div id="tunnelPanel" class="hidden">
+                    <div class="settings-grid">
+                        <label>Path to Chrome
+                            <input type="text" id="chromePath" value="C:\Program Files\Google\Chrome\Application\chrome.exe">
+                        </label>
+                        <label>Allowed domains
+                            <input type="text" id="tunnelDomains" placeholder="example.com, example.org">
+                            <small>Subdomains are included. Copy a new script after changing this.</small>
+                        </label>
+                    </div>
+                    <div class="button-row"><button type="button" class="small-btn" id="tunnelScriptBtn">Copy script</button>
+                        <small id="tunnelMessage" role="status">Run the script in PowerShell to connect. Windows only, nothing to install.</small></div>
+                    <textarea id="tunnelScript" class="code hidden" rows="5" readonly aria-label="PowerShell script"></textarea>
+                </div>
+            </fieldset>
+
+            <details class="settings-panel" id="actionsPanel">
+                <summary>Steps before the scan <span class="badge" id="actionsBadge"></span></summary>
+                <p class="settings-hint">For example to log in or accept cookies. Enter a JSON list of steps, or choose a saved script.</p>
+                <div class="settings-grid">
+                    <label>Saved scripts
+                        <select id="scriptSelect"><option value="">New script</option></select>
+                    </label>
+                    <label>Name
+                        <input type="text" id="scriptName" maxlength="100" placeholder="e.g. Log in to my account">
+                    </label>
+                </div>
+                <textarea id="actionsInput" class="code" rows="10" spellcheck="false" aria-label="Steps before the scan, as JSON"
+                    placeholder='[
+  { "type": "navigate", "url": "https://example.com/login" },
+  { "type": "fill", "selector": "#username", "value": "myuser" },
+  { "type": "click", "selector": "#submit-btn" }
+]'></textarea>
+                <div class="button-row">
+                    <button type="button" class="small-btn" id="scriptSave">Save</button>
+                    <button type="button" class="small-btn hidden" id="scriptCopy">Save as new</button>
+                    <button type="button" class="small-btn delete-btn hidden" id="scriptDelete">Delete</button>
+                    <small id="scriptMessage" role="status"></small>
+                </div>
+                <p class="settings-hint">Saved scripts are stored readable on the server, including passwords. Anyone who can
+                    log in to this app can see them, so use a test account.</p>
+                <details class="example">
+                    <summary>Show all step types</summary>
+                    <pre>[
   { "type": "navigate", "url": "https://example.com/login" },
   { "type": "setViewportSize", "width": 1280, "height": 720 },
   { "type": "fill", "selector": "#username", "value": "myuser" },
@@ -65,20 +115,13 @@
   { "type": "press", "selector": "body", "key": "Enter" },
   { "type": "focus", "selector": "#search-input" },
   { "type": "wait", "timeout": 2000 }
-]
-                   </pre> </code>
-                </p>
-                <textarea id="actionsInput" rows="18" style="width: 100%; padding: 10px; font-family: monospace;"
-                    placeholder='[
-  { "type": "navigate", "url": "https://example.com/login" },
-  { "type": "setViewportSize", "width": 1280, "height": 720 },
-  .....................
-  '></textarea>
-            </div>
+]</pre>
+                </details>
+            </details>
 
             <details class="settings-panel">
-                <summary>Crawler Settings (Crawlee)</summary>
-                <p class="settings-hint">Leave a field empty to use the Crawlee default. Settings are remembered in this browser.</p>
+                <summary>Speed and limits <span class="badge" id="settingsBadge"></span></summary>
+                <p class="settings-hint">Leave a field empty for the default. These settings are remembered in this browser.</p>
                 <div class="settings-grid">
                     <label>Delay between page visits (seconds)
                         <input type="number" id="sameDomainDelaySecs" min="0" step="0.5" placeholder="0">
@@ -107,16 +150,11 @@
                 </div>
             </details>
 
-            <div style="display: flex; align-items: center; margin-top: 10px;">
-                <input type="checkbox" id="showBrowserInput">
-                <label for="showBrowserInput" style="margin-left: 5px; cursor: pointer;">Show Browser (Works on
-                    Localhost only)</label>
+            <div class="button-row submit-row">
+                <button type="submit" id="startBtn">Start scan</button>
+                <span id="status" role="alert"></span>
             </div>
-
-            <button id="startBtn" style="margin-top: 10px;">Start Crawl</button>
-        </div>
-
-        <div id="status"></div>
+        </form>
 
         <div class="history-section">
             <h2>Crawl History</h2>

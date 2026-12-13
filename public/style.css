@@ -35,20 +35,6 @@ h2 {
     padding-bottom: 0.5rem;
 }
 
-.input-group {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 1rem;
-}
-
-input[type="url"] {
-    flex: 1;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
-    font-size: 1rem;
-}
-
 button {
     padding: 10px 20px;
     background-color: #007bff;
@@ -64,7 +50,7 @@ button:hover {
 }
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
 table {
@@ -102,7 +88,9 @@ tr:hover {
 
 .history-item {
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
     padding: 10px;
     border-bottom: 1px solid #eee;
     cursor: pointer;
@@ -143,7 +131,8 @@ tr:hover {
     font-size: 0.9em;
 }
 
-.settings-grid input {
+.settings-grid input,
+.settings-grid select {
     padding: 8px;
     border: 1px solid #ddd;
     border-radius: 4px;
@@ -153,19 +142,6 @@ tr:hover {
     color: #888;
 }
 
-.url-list-box {
-    text-align: left;
-    border: 1px dashed #bbb;
-    border-radius: 4px;
-    padding: 10px;
-    margin-top: 10px;
-}
-
-.url-list-box #urlFileInfo {
-    margin-left: 8px;
-    color: #555;
-}
-
 .small-btn {
     padding: 3px 10px;
     font-size: 0.85rem;
@@ -173,4 +149,195 @@ tr:hover {
 
 .small-btn.hidden {
     display: none;
+}
+
+.history-total {
+    text-align: left;
+    color: #555;
+    margin-bottom: 8px;
+}
+
+.history-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.history-info small {
+    display: block;
+    color: #666;
+    margin-top: 2px;
+}
+
+.history-date {
+    white-space: nowrap;
+    font-size: 0.9rem;
+}
+
+.delete-btn {
+    background-color: white;
+    color: #b00020;
+    border: 1px solid #b00020;
+}
+
+.delete-btn:hover {
+    background-color: #b00020;
+    color: white;
+}
+
+#crawlForm {
+    text-align: left;
+}
+
+.form-section {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px 16px 16px;
+    margin-bottom: 14px;
+    min-width: 0;
+}
+
+.form-section legend {
+    font-weight: bold;
+    color: #333;
+    padding: 0 6px;
+}
+
+#crawlForm small {
+    color: #666;
+    font-size: 0.85rem;
+}
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.choices label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.choices label:hover {
+    border-color: #007bff;
+}
+
+.choices label:has(input:checked) {
+    border-color: #007bff;
+    background: #eaf3ff;
+}
+
+.choices label:focus-within {
+    outline: 2px solid #007bff;
+    outline-offset: 1px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 14px;
+    font-size: 0.9rem;
+}
+
+.field input[type="url"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+
+.field .check {
+    margin-top: 6px;
+}
+
+#tunnelPanel {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #eee;
+}
+
+.button-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.button-row button {
+    flex: none;
+}
+
+.submit-row {
+    margin: 16px 0 24px;
+}
+
+#status {
+    color: #b00020;
+}
+
+#crawlForm .settings-panel {
+    margin: 0 0 10px;
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+.badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: normal;
+    color: #555;
+    background: #eceff3;
+    border-radius: 10px;
+    padding: 2px 8px;
+    margin-left: 4px;
+}
+
+.badge-ok {
+    color: #0a5c2b;
+    background: #d9f2e2;
+}
+
+.badge-error {
+    color: #b00020;
+    background: #fde7ea;
+}
+
+.code {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: monospace;
+}
+
+.example {
+    margin-top: 8px;
+    font-size: 0.85rem;
+}
+
+.settings-panel .example summary {
+    font-weight: normal;
+    color: #555;
+}
+
+.example pre {
+    overflow-x: auto;
+    background: #f6f7f9;
+    padding: 10px;
+    margin-top: 6px;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: default;
 }

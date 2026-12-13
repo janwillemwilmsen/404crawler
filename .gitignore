@@ -143,3 +143,7 @@ vite.config.ts.timestamp-*
 
 # Old uploads, may contain recorded browser traffic
 /uploads/
+
+# Crawlee runtime files (contain session cookies) and local login script
+/storage/
+/test.txt
